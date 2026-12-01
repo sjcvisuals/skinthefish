@@ -134,6 +134,8 @@
         <select id="size">
           <option value="8k">8K · 7680×4320</option>
           <option value="16k">16K · 15360×8640</option>
+          <option value="native8">Unwrap only · 3925×2208</option>
+          <option value="native">Unwrap only · 7850×4416</option>
         </select>
       </label>
       <label>Rings
@@ -235,7 +237,13 @@
         if (token !== previewToken) return;
         previewReady = true;
         $("export").disabled = false;
-        const size = $("size").value === "16k" ? "15360×8640" : "7680×4320";
+        const sizes = {
+          "16k": "15360×8640",
+          "8k": "7680×4320",
+          "native8": "3925×2208 unwrap. Topaz at 195.7% makes 8K",
+          "native": "7850×4416 unwrap. Topaz at 195.7% makes 16K"
+        };
+        const size = sizes[$("size").value] || "7680×4320";
         setStatus("Preview is ready. Export writes the full " + size + " ProRes file.", "ready");
       } catch (error) {
         if (token !== previewToken) return;

@@ -20,6 +20,7 @@ from geometry import (
     build_remap_maps,
     delivery_raster,
     load_lens_json,
+    prores_or_minimum_16_9,
     save_lens_json,
 )
 
@@ -69,6 +70,26 @@ def test_8k_raster_is_half_of_16k_with_the_same_scale():
     sixteen = delivery_raster()
     assert raster.upscale_x == pytest.approx(sixteen.upscale_x, rel=1e-12)
     assert raster.upscale_y == pytest.approx(sixteen.upscale_y, rel=1e-12)
+
+
+def test_native_raster_is_the_unwrap_with_no_scale():
+    raster = delivery_raster(size="native")
+    assert (raster.native_width, raster.native_height) == (7850, 4416)
+    assert (raster.delivery_width, raster.delivery_height) == (7850, 4416)
+    assert raster.upscale_x == 1
+    assert raster.upscale_y == 1
+    eight = delivery_raster(size="native8")
+    assert (eight.delivery_width, eight.delivery_height) == (3925, 2208)
+    assert eight.upscale_x == 1
+    assert eight.upscale_y == 1
+
+
+def test_illegal_frame_grows_to_the_next_exact_16_9():
+    assert prores_or_minimum_16_9(3925, 2208) == (3925, 2208)
+    assert prores_or_minimum_16_9(7850, 4416) == (7850, 4416)
+    assert prores_or_minimum_16_9(1, 100) == (192, 108)
+    with pytest.raises(GeometryError):
+        prores_or_minimum_16_9(70000, 100)
 
 
 def test_preview_scale_keeps_exact_16_9():

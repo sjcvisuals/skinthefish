@@ -91,16 +91,24 @@ class FrameResampler:
         self._cuda = None
         self.maps = None
         self.upscaler = None
+        same = (
+            raster.native_width == raster.delivery_width
+            and raster.native_height == raster.delivery_height
+        )
         if device == "cuda":
             map_x, map_y = build_remap_maps(raster.delivery_width, raster.delivery_height, lens)
             self._cuda = _CudaGrid(map_x, map_y)
             self.label = (
                 f"{self._cuda.name} bicubic, one sample onto "
                 f"{raster.delivery_width}×{raster.delivery_height}"
+                + (" with no upscale" if same else "")
             )
             return
         self._use_cpu()
         kernel = "Lanczos-4" if interpolation == cv2.INTER_LANCZOS4 else "cubic"
+        if same:
+            self.label = f"CPU {kernel} {raster.delivery_width}×{raster.delivery_height}, no upscale"
+            return
         self.label = (
             f"CPU {kernel} {raster.native_width}×{raster.native_height} "
             f"then Lanczos-4 to {raster.delivery_width}×{raster.delivery_height}"

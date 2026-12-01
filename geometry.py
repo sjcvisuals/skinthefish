@@ -47,7 +47,7 @@ EIGHTK_HEIGHT = 4320
 UHD_ASPECT_W = 16
 UHD_ASPECT_H = 9
 MAX_POLAR_ANGLE_DEG = 180.0
-DELIVERY_SIZES = ("16k", "8k")
+DELIVERY_SIZES = ("16k", "8k", "native8", "native")
 
 # Working resolution before the ~195.7% Lanczos resize.
 # 8K is half of 16K on both the unwrap and the delivery, so the scale matches.
@@ -57,6 +57,9 @@ NATIVE_HEIGHT = 4416
 _RASTERS = {
     "16k": (UHD_WIDTH, UHD_HEIGHT, NATIVE_WIDTH, NATIVE_HEIGHT),
     "8k": (EIGHTK_WIDTH, EIGHTK_HEIGHT, NATIVE_WIDTH // 2, NATIVE_HEIGHT // 2),
+    # The unwrap itself. Topaz at 195.7% rebuilds the 8K or 16K delivery.
+    "native8": (NATIVE_WIDTH // 2, NATIVE_HEIGHT // 2, NATIVE_WIDTH // 2, NATIVE_HEIGHT // 2),
+    "native": (NATIVE_WIDTH, NATIVE_HEIGHT, NATIVE_WIDTH, NATIVE_HEIGHT),
 }
 
 _CALIBRATION_FIELDS = (
@@ -73,6 +76,27 @@ _CALIBRATION_FIELDS = (
 
 class GeometryError(ValueError):
     """The lens model or the requested raster cannot be built."""
+
+
+def prores_or_minimum_16_9(width: int, height: int) -> tuple[int, int]:
+    """Keep a frame ProRes can store. Otherwise the next exact 16:9 above it.
+
+    ``prores_ks`` stored a 3925×2208 frame and a 7850×4416 frame, so the
+    unwrap sizes need no extra scale. A size outside the 16-bit header, or
+    smaller than 2×2, grows to the smallest larger exact 16:9.
+    """
+    if 2 <= width <= 65535 and 2 <= height <= 65535:
+        return width, height
+    span = max(width, 16)
+    span = ((span + 15) // 16) * 16
+    while span <= 65535:
+        tall = span * UHD_ASPECT_H // UHD_ASPECT_W
+        if tall >= height and tall <= 65535 and span * UHD_ASPECT_H == tall * UHD_ASPECT_W:
+            return span, tall
+        span += 16
+    raise GeometryError(
+        f"no 16:9 ProRes frame can cover {width}×{height}"
+    )
 
 
 def round_half_up(value: float) -> int:
@@ -175,9 +199,12 @@ def delivery_raster(
 
     The frame is always 16:9. ``theta_max_deg`` does not change the pixel
     size; it is the polar angle that the full frame height represents.
-    ``size`` selects the 15360×8640 master or the 7680×4320 master. Preview
-    scales shrink that master and snap the width to a multiple of 16 so the
-    16:9 height stays exact.
+    ``size`` selects the 15360×8640 master, the 7680×4320 master, or an
+    unwrap-only master (``native8`` is 3925×2208, ``native`` is 7850×4416).
+    Preview scales shrink that master and snap the width to a multiple of 16
+    so the 16:9 height stays exact. An unwrap-only master that ProRes cannot
+    store grows to the next exact 16:9. These two masters can be stored, so
+    they stay at the unwrap size.
     """
     if size not in _RASTERS:
         raise GeometryError(f"size must be one of {DELIVERY_SIZES}, got {size!r}")
@@ -196,7 +223,12 @@ def delivery_raster(
         delivery_h = delivery_w * UHD_ASPECT_H // UHD_ASPECT_W
         native_w = max(16, round_half_up(native_master_w / preview_scale))
         native_h = max(8, round_half_up(delivery_h * native_w / delivery_w))
-    if delivery_w * UHD_ASPECT_H != delivery_h * UHD_ASPECT_W:
+    if size in {"native", "native8"} and preview_scale == 1:
+        delivery_w, delivery_h = prores_or_minimum_16_9(delivery_w, delivery_h)
+        native_w, native_h = delivery_w, delivery_h
+    exact_16_9 = delivery_w * UHD_ASPECT_H == delivery_h * UHD_ASPECT_W
+    unwrap_only = size in {"native", "native8"} and preview_scale == 1
+    if not exact_16_9 and not unwrap_only:
         raise GeometryError(
             f"delivery {delivery_w}×{delivery_h} is not {UHD_ASPECT_W}:{UHD_ASPECT_H}"
         )

@@ -8,6 +8,8 @@ The delivery raster is 16:9, and the captured polar range fills the frame. There
 | --- | --- | --- |
 | `16k` (default) | 15360×8640, four times UHD | 7850×4416, then about 195.7% |
 | `8k` | 7680×4320, two times UHD | 3925×2208, then the same 195.7% |
+| `native8` | 3925×2208 | That unwrap only. Topaz at 195.7% rebuilds 7680×4320. |
+| `native` | 7850×4416 | That unwrap only. Topaz at 195.7% rebuilds 15360×8640. |
 
 The picture is processed as `yuv444p16le`. That is a higher-precision copy of the source YUV codes, not a conversion to RGB. Nothing is graded, sharpened, or range-lifted. The only thing that changes a sample is geometric resampling.
 
@@ -43,7 +45,7 @@ Two Lanczos-4 resamples, and nothing else.
 1. `cv2.remap` builds the equirectangular picture at 7850×4416. The kernel is Lanczos-4 (`--interp lanczos4`, the default) or cubic (`--interp cubic`). This step samples the fisheye. It is not the upscale.
 2. `cv2.resize` with `INTER_LANCZOS4` scales that strip onto the chosen delivery size.
 
-`--size 16k` uses the numbers below. `--size 8k` halves every one of them, so the scale factor stays the same.
+`--size 16k` uses the numbers below. `--size 8k` halves every one of them, so the scale factor stays the same. `--size native8` and `--size native` stop after the unwrap and write 3925×2208 or 7850×4416 as ProRes. Both of those sizes encode. A size ProRes cannot store grows to the next exact 16:9 instead. Hand the unwrap to Topaz and set the upscale to 195.7%.
 
 | Axis | From | To | Factor |
 | --- | --- | --- | --- |

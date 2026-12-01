@@ -121,7 +121,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--size",
         choices=DELIVERY_SIZES,
         default="16k",
-        help="Delivery raster. 16k is 15360×8640. 8k is 7680×4320. Same Lanczos scale either way.",
+        help=(
+            "Delivery raster. 16k is 15360×8640. 8k is 7680×4320. "
+            "native8 is the 3925×2208 unwrap and native is 7850×4416. "
+            "Neither is upscaled. Topaz at 195.7% rebuilds 8K or 16K."
+        ),
     )
     parser.add_argument(
         "--preview-scale",
@@ -399,7 +403,15 @@ def describe_job(
         ),
         (
             f"  unwrap {raster.native_width}×{raster.native_height}  remap {interpolation}  "
-            f"upscale Lanczos-4 {raster.upscale_x * 100:.2f}% × {raster.upscale_y * 100:.2f}%"
+            + (
+                "no upscale"
+                if raster.native_width == raster.delivery_width
+                and raster.native_height == raster.delivery_height
+                else (
+                    f"upscale Lanczos-4 {raster.upscale_x * 100:.2f}% × "
+                    f"{raster.upscale_y * 100:.2f}%"
+                )
+            )
         ),
         (
             f"  output {output}  {raster.size}  {raster.delivery_width}×{raster.delivery_height}  16:9  "

@@ -133,10 +133,11 @@ def test_drop_frame_timecode_skips_the_first_two_frame_numbers():
 def test_prores_dimension_guard():
     check_prores_dimensions(15360, 7680)
     check_prores_dimensions(15360, 5333)
+    check_prores_dimensions(3925, 2208)
     with pytest.raises(MediaError):
         check_prores_dimensions(65536, 100)
     with pytest.raises(MediaError):
-        check_prores_dimensions(15361, 7680)
+        check_prores_dimensions(1, 7680)
 
 
 def test_bad_timecode():
