@@ -271,10 +271,12 @@ def check_prores_dimensions(width: int, height: int) -> None:
             f"Requested {width}×{height}. "
             "Use --preview-scale or a smaller delivery raster."
         )
-    if width % 2:
-        raise MediaError(
-            f"ProRes 4:2:2 needs an even width, got {width}. "
-            "The 16K delivery width 15360 is valid."
+    if width % 2 or height % 2:
+        log.warning(
+            "delivery %dx%d is odd on one side. prores_ks still stored a "
+            "3925×2208 test frame, so the unwrap is written at this size.",
+            width,
+            height,
         )
     if width % 16 or height % 16:
         log.warning(

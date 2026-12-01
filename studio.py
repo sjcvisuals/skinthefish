@@ -306,7 +306,11 @@ def _display_scale(size: str) -> int:
         return 8
     if size == "16k":
         return 16
-    raise StudioError("size must be 8k or 16k")
+    if size == "native8":
+        return 4
+    if size == "native":
+        return 8
+    raise StudioError("size must be 8k, 16k, native8, or native")
 
 
 def _frame_index(params: dict[str, str], info: MediaInfo) -> int:

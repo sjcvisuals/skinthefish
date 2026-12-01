@@ -100,7 +100,7 @@ def launch(args: argparse.Namespace | None = None) -> None:
     picks = ttk.Frame(root, padding=(12, 0))
     picks.pack(fill="x")
     ttk.Label(picks, text="Size").grid(row=0, column=0, sticky="w")
-    ttk.Combobox(picks, textvariable=fields["size"], values=("16k", "8k"), width=8).grid(row=0, column=1, padx=4)
+    ttk.Combobox(picks, textvariable=fields["size"], values=("16k", "8k", "native8", "native"), width=8).grid(row=0, column=1, padx=4)
     ttk.Label(picks, text="Remap kernel").grid(row=0, column=2, sticky="w")
     ttk.Combobox(picks, textvariable=fields["interp"], values=("lanczos4", "cubic"), width=10).grid(row=0, column=3, padx=4)
     ttk.Label(picks, text="Lanczos-4, 16:9, no sharpen, no pad.").grid(row=0, column=4, sticky="w", padx=8)

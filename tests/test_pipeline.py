@@ -369,6 +369,37 @@ def test_size_8k_writes_the_half_uhd_raster(tmp_path):
     assert info.width < delivery_raster(125.0, preview_scale=32, size="16k").delivery_width
 
 
+def test_native_size_writes_the_unwrap_without_upscale(tmp_path):
+    frame = np.full((64, 64, 3), 4000, dtype=np.uint16)
+    source = tmp_path / "square.mov"
+    _encode_prores(source, [frame])
+    output = tmp_path / "square_native.mov"
+    code = main(
+        [
+            str(source),
+            "-o",
+            str(output),
+            "--size",
+            "native",
+            "--preview-scale",
+            "16",
+            "--center-x",
+            "32",
+            "--center-y",
+            "32",
+            "--radius",
+            "30",
+        ]
+    )
+    assert code == 0
+    info = probe_media(output)
+    raster = delivery_raster(125.0, preview_scale=16, size="native")
+    assert (info.width, info.height) == (raster.delivery_width, raster.delivery_height)
+    assert info.width * 9 == info.height * 16
+    master = delivery_raster(size="native")
+    assert (master.delivery_width, master.delivery_height) == (7850, 4416)
+
+
 def test_gui_command_builder():
     from gui import build_command
 
